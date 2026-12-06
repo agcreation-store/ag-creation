@@ -1,0 +1,476 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AG CREATION V3</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0b0d;color:#fff;font-family:Arial,sans-serif}
+:root{--gold:#d4af37;--panel:#171719;--line:#303035}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+.gold{color:var(--gold)}
+#loginScreen{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login-box{background:var(--panel);border:1px solid var(--line);padding:30px;border-radius:18px;width:min(420px,100%)}
+.brand{text-align:center;margin-bottom:25px}
+.brand h1{color:var(--gold);letter-spacing:4px}
+.brand p,.muted{color:#999;font-size:13px}
+label{display:block;font-size:13px;color:#ccc;margin-top:12px}
+input,select,textarea{width:100%;padding:12px;background:#101014;color:white;border:1px solid var(--line);border-radius:8px;margin-top:7px}
+input:focus,select:focus,textarea:focus{outline:1px solid var(--gold)}
+.btn{background:var(--gold);color:#15120a;border:0;padding:11px 16px;border-radius:8px;font-weight:bold}
+.btn.secondary{background:#29292e;color:white}
+.btn.danger{background:#652d2d;color:white}
+.full{width:100%;margin-top:12px}
+#authMessage{margin-top:15px;padding:12px;background:#28251b;border-radius:8px;color:#f2d98b;font-size:13px;overflow-wrap:anywhere}
+header{height:68px;padding:0 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#0b0b0d;z-index:3}
+header h2{color:var(--gold);letter-spacing:2px;font-size:19px}
+.layout{display:flex;min-height:calc(100vh - 68px)}
+nav{width:210px;flex-shrink:0;padding:20px 12px;border-right:1px solid var(--line)}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;color:#ccc;padding:14px;border-radius:8px;margin-bottom:5px}
+nav button.active,nav button:hover{background:#302818;color:var(--gold)}
+main{width:100%;max-width:1500px;padding:25px;margin:auto}
+.heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.heading h1{margin:0 0 7px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0}
+.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card small{color:#aaa}
+.card h2{color:var(--gold);font-size:27px}
+.panel{margin-top:18px;overflow:hidden}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.wide{grid-column:1/-1}
+.form-actions{margin-top:14px}
+.toolbar{display:flex;gap:10px;margin:16px 0;flex-wrap:wrap}
+.toolbar input,.toolbar select{max-width:270px;margin:0}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:580px}
+th,td{text-align:left;padding:12px 9px;border-bottom:1px solid var(--line);font-size:13px}
+th{color:var(--gold)}
+.status{color:var(--gold);background:#302818;padding:5px 8px;border-radius:20px;font-size:11px}
+.small{padding:7px 10px;font-size:12px}
+.empty{text-align:center;color:#999;padding:25px}
+#toast{display:none;position:fixed;bottom:20px;right:20px;background:#252525;border:1px solid var(--gold);padding:14px;border-radius:8px;z-index:10;max-width:90%}
+@media(max-width:800px){
+.layout{display:block}
+nav{width:100%;display:flex;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--line)}
+nav button{width:auto;white-space:nowrap}
+.cards{grid-template-columns:1fr 1fr}
+main{padding:14px}
+}
+@media(max-width:500px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.cards{gap:8px}.card{padding:12px}}
+</style>
+</head>
+<body>
+
+<section id="loginScreen">
+<div class="login-box">
+ <div class="brand">
+  <h1>AG CREATION</h1>
+  <p>PREMIUM BUSINESS MANAGEMENT</p>
+ </div>
+ <div id="authMessage" class="hidden"></div>
+ <label>Gmail / Email</label>
+ <input id="email" type="email" placeholder="Enter your email">
+ <label>New app password</label>
+ <input id="password" type="password" placeholder="At least 8 characters">
+ <button class="btn full" id="loginBtn" type="button">LOGIN</button>
+ <button class="btn secondary full" id="signupBtn" type="button">CREATE ACCOUNT</button>
+ <p class="muted">Create a separate account for AG CREATION. Never enter your Gmail password here.</p>
+</div>
+</section>
+
+<div id="app" class="hidden">
+<header>
+ <h2>AG <span class="gold">CREATION</span></h2>
+ <div><span id="userEmail" class="muted"></span>
+ <button class="btn secondary small" id="logoutBtn">LOGOUT</button></div>
+</header>
+<div class="layout">
+<nav>
+ <button class="active" data-page="dashboard">▦ Dashboard</button>
+ <button data-page="orders">▤ Orders</button>
+ <button data-page="products">▣ Products</button>
+ <button data-page="customers">♙ Customers</button>
+</nav>
+<main>
+
+<section id="dashboardPage">
+ <div class="heading"><div><h1>Dashboard</h1><p class="muted">Welcome to your business manager</p></div>
+ <button class="btn" onclick="showPage('orders')">+ NEW ORDER</button></div>
+ <div class="cards">
+  <div class="card"><small>Total Orders</small><h2 id="totalOrders">0</h2></div>
+  <div class="card"><small>Pending Orders</small><h2 id="pendingOrders">0</h2></div>
+  <div class="card"><small>Total Sales</small><h2 id="totalSales">₹0</h2></div>
+  <div class="card"><small>Products</small><h2 id="totalProducts">0</h2></div>
+ </div>
+ <div class="panel"><h3>Recent Orders</h3><div class="table-wrap">
+ <table><thead><tr><th>Customer</th><th>Product</th><th>Amount</th><th>Status</th></tr></thead>
+ <tbody id="recentOrders"></tbody></table></div></div>
+</section>
+
+<section id="ordersPage" class="hidden">
+ <h1>Orders</h1><p class="muted">Add and manage customer orders</p>
+ <div class="panel">
+  <h3>Add New Order</h3>
+  <form id="orderForm">
+   <div class="grid">
+    <div><label>Customer Name</label><input name="customer_name" required></div>
+    <div><label>Phone</label><input name="customer_phone"></div>
+    <div><label>Product</label><input name="product_name" placeholder="Sofa cover / Bedsheet" required></div>
+    <div><label>Quantity</label><input name="quantity" type="number" min="1" value="1" required></div>
+    <div><label>Total Amount (₹)</label><input name="amount" type="number" min="0" step="0.01" required></div>
+    <div><label>Source</label><select name="source"><option>Manual</option><option>Meesho</option><option>Other</option></select></div>
+    <div><label>Status</label><select name="status"><option>Pending</option><option>Processing</option><option>Shipped</option><option>Delivered</option><option>Cancelled</option></select></div>
+    <div><label>Address</label><input name="customer_address"></div>
+    <div class="wide"><label>Notes</label><textarea name="notes"></textarea></div>
+   </div>
+   <div class="form-actions"><button class="btn" type="submit">SAVE ORDER</button></div>
+  </form>
+ </div>
+ <div class="toolbar">
+  <input id="orderSearch" placeholder="Search customer or product">
+  <select id="orderFilter"><option value="">All statuses</option><option>Pending</option><option>Processing</option><option>Shipped</option><option>Delivered</option><option>Cancelled</option></select>
+ </div>
+ <div class="panel"><div class="table-wrap"><table>
+ <thead><tr><th>Customer</th><th>Product</th><th>Qty</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+ <tbody id="ordersTable"></tbody></table></div></div>
+</section>
+
+<section id="productsPage" class="hidden">
+ <h1>Products</h1><p class="muted">Manage your product catalogue</p>
+ <div class="panel"><h3>Add Product</h3>
+ <form id="productForm"><div class="grid">
+  <div><label>Product Name</label><input name="name" required></div>
+  <div><label>Category</label><input name="category" placeholder="Bedsheets / Sofa Covers"></div>
+  <div><label>Price (₹)</label><input name="price" type="number" min="0" value="0"></div>
+  <div><label>Stock</label><input name="stock" type="number" min="0" value="0"></div>
+ </div><button class="btn form-actions" type="submit">ADD PRODUCT</button></form></div>
+ <div class="panel"><h3>Product Catalogue</h3><div class="table-wrap">
+ <table><thead><tr><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Action</th></tr></thead>
+ <tbody id="productsTable"></tbody></table></div></div>
+</section>
+
+<section id="customersPage" class="hidden">
+ <h1>Customers</h1><p class="muted">Manage your customer directory</p>
+ <div class="panel"><h3>Add Customer</h3>
+ <form id="customerForm"><div class="grid">
+  <div><label>Name</label><input name="name" required></div>
+  <div><label>Phone</label><input name="phone"></div>
+  <div class="wide"><label>Address</label><input name="address"></div>
+ </div><button class="btn form-actions" type="submit">ADD CUSTOMER</button></form></div>
+ <div class="panel"><h3>Customer List</h3><div class="table-wrap">
+ <table><thead><tr><th>Name</th><th>Phone</th><th>Address</th><th>Action</th></tr></thead>
+ <tbody id="customersTable"></tbody></table></div></div>
+</section>
+
+</main>
+</div>
+</div>
+<div id="toast"></div>
+
+<script>
+const SUPABASE_URL = "https://fvoejcqmtjwfthsnpahf.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_qGEk3SA_cL1xPxw7Ln5rag_lab3x6dA";
+
+let db = null;
+let orders = [], products = [], customers = [];
+
+const $ = id => document.getElementById(id);
+
+function message(text) {
+ const el = $("authMessage");
+ el.textContent = text;
+ el.classList.remove("hidden");
+}
+function toast(text) {
+ const el = $("toast");
+ el.textContent = text;
+ el.style.display = "block";
+ clearTimeout(window.toastTimer);
+ window.toastTimer = setTimeout(() => el.style.display = "none", 3500);
+}
+function escapeHTML(value) {
+ return String(value ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+function money(value) {
+ return "₹" + Number(value || 0).toLocaleString("en-IN");
+}
+function formData(form) {
+ return Object.fromEntries(new FormData(form).entries());
+}
+function showPage(page) {
+ ["dashboard","orders","products","customers"].forEach(p => {
+  $(p+"Page").classList.toggle("hidden", p !== page);
+ });
+ document.querySelectorAll("nav button").forEach(b => {
+  b.classList.toggle("active", b.dataset.page === page);
+ });
+}
+document.querySelectorAll("nav button").forEach(b =>
+ b.addEventListener("click", () => showPage(b.dataset.page))
+);
+
+function setBusy(button, busy, normalText) {
+ button.disabled = busy;
+ button.textContent = busy ? "PLEASE WAIT..." : normalText;
+}
+
+async function createAccount() {
+ $("authMessage").classList.add("hidden");
+ const button = $("signupBtn");
+ const email = $("email").value.trim();
+ const password = $("password").value;
+
+ if (!db) return message("Supabase did not load. Check your internet connection and refresh.");
+ if (!email || !password) return message("Please enter your email and a new app password.");
+ if (password.length < 8) return message("Your new app password must be at least 8 characters.");
+
+ setBusy(button, true, "CREATE ACCOUNT");
+ try {
+  const {data,error} = await db.auth.signUp({email,password});
+  if (error) throw error;
+
+  if (data.session) {
+   await startApp(data.session);
+  } else {
+   message("Account created! Check your Gmail inbox (and Spam folder) for the Supabase confirmation email. Confirm it, then come back and LOGIN.");
+  }
+ } catch(error) {
+  message("SIGNUP ERROR: " + error.message);
+ } finally {
+  setBusy(button, false, "CREATE ACCOUNT");
+ }
+}
+
+async function login() {
+ $("authMessage").classList.add("hidden");
+ const button = $("loginBtn");
+ const email = $("email").value.trim();
+ const password = $("password").value;
+
+ if (!db) return message("Supabase did not load. Check your internet connection and refresh.");
+ if (!email || !password) return message("Enter your email and AG CREATION app password.");
+
+ setBusy(button, true, "LOGIN");
+ try {
+  const {data,error} = await db.auth.signInWithPassword({email,password});
+  if (error) throw error;
+  await startApp(data.session);
+ } catch(error) {
+  message("LOGIN ERROR: " + error.message);
+ } finally {
+  setBusy(button, false, "LOGIN");
+ }
+}
+
+async function startApp(session) {
+ $("loginScreen").classList.add("hidden");
+ $("app").classList.remove("hidden");
+ $("userEmail").textContent = session.user.email || "";
+ await loadAll();
+}
+
+async function logout() {
+ const {error} = await db.auth.signOut();
+ if (error) toast(error.message);
+ $("app").classList.add("hidden");
+ $("loginScreen").classList.remove("hidden");
+}
+
+async function loadAll() {
+ const [o,p,c] = await Promise.all([
+  db.from("orders").select("*").order("created_at",{ascending:false}),
+  db.from("products").select("*").order("created_at",{ascending:false}),
+  db.from("customers").select("*").order("created_at",{ascending:false})
+ ]);
+ const error = o.error || p.error || c.error;
+ if (error) {
+  toast("Database error: " + error.message);
+  return;
+ }
+ orders = o.data || [];
+ products = p.data || [];
+ customers = c.data || [];
+ renderAll();
+}
+
+function renderAll() {
+ $("totalOrders").textContent = orders.length;
+ $("pendingOrders").textContent = orders.filter(o=>o.status==="Pending").length;
+ $("totalSales").textContent = money(orders.filter(o=>o.status!=="Cancelled").reduce((s,o)=>s+Number(o.amount||0),0));
+ $("totalProducts").textContent = products.length;
+
+ $("recentOrders").innerHTML = orders.slice(0,5).map(o=>`
+ <tr><td>${escapeHTML(o.customer_name)}</td><td>${escapeHTML(o.product_name)}</td>
+ <td>${money(o.amount)}</td><td><span class="status">${escapeHTML(o.status)}</span></td></tr>
+ `).join("") || '<tr><td colspan="4" class="empty">No orders yet</td></tr>';
+
+ renderOrders();
+ renderProducts();
+ renderCustomers();
+}
+
+function renderOrders() {
+ const search = $("orderSearch").value.toLowerCase();
+ const filter = $("orderFilter").value;
+ const list = orders.filter(o =>
+  (o.customer_name+" "+o.product_name+" "+(o.customer_phone||"")).toLowerCase().includes(search)
+  && (!filter || o.status === filter)
+ );
+ $("ordersTable").innerHTML = list.map(o=>`
+ <tr>
+ <td>${escapeHTML(o.customer_name)}<br><span class="muted">${escapeHTML(o.customer_phone||"")}</span></td>
+ <td>${escapeHTML(o.product_name)}</td><td>${Number(o.quantity)}</td><td>${money(o.amount)}</td>
+ <td><select data-status="${o.id}">
+ ${["Pending","Processing","Shipped","Delivered","Cancelled"].map(s=>`<option ${o.status===s?"selected":""}>${s}</option>`).join("")}
+ </select></td>
+ <td><button class="btn danger small" data-delete-order="${o.id}">Delete</button>
+ <button class="btn secondary small" data-invoice="${o.id}">Invoice</button></td>
+ </tr>`).join("") || '<tr><td colspan="6" class="empty">No matching orders</td></tr>';
+}
+
+function renderProducts() {
+ $("productsTable").innerHTML = products.map(p=>`
+ <tr><td>${escapeHTML(p.name)}</td><td>${escapeHTML(p.category||"-")}</td>
+ <td>${money(p.price)}</td><td>${Number(p.stock||0)}</td>
+ <td><button class="btn danger small" data-delete-product="${p.id}">Delete</button></td></tr>
+ `).join("") || '<tr><td colspan="5" class="empty">No products added</td></tr>';
+}
+
+function renderCustomers() {
+ $("customersTable").innerHTML = customers.map(c=>`
+ <tr><td>${escapeHTML(c.name)}</td><td>${escapeHTML(c.phone||"-")}</td>
+ <td>${escapeHTML(c.address||"-")}</td>
+ <td><button class="btn danger small" data-delete-customer="${c.id}">Delete</button></td></tr>
+ `).join("") || '<tr><td colspan="4" class="empty">No customers added</td></tr>';
+}
+
+$("orderForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const data = formData(e.target);
+ data.quantity = Number(data.quantity);
+ data.amount = Number(data.amount);
+ const {error} = await db.from("orders").insert(data);
+ if(error) return toast(error.message);
+ e.target.reset();
+ toast("Order saved to cloud!");
+ await loadAll();
+});
+
+$("productForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const data = formData(e.target);
+ data.price = Number(data.price||0);
+ data.stock = Number(data.stock||0);
+ const {error} = await db.from("products").insert(data);
+ if(error) return toast(error.message);
+ e.target.reset();
+ toast("Product saved to cloud!");
+ await loadAll();
+});
+
+$("customerForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const data = formData(e.target);
+ const {error} = await db.from("customers").insert(data);
+ if(error) return toast(error.message);
+ e.target.reset();
+ toast("Customer saved to cloud!");
+ await loadAll();
+});
+
+$("ordersTable").addEventListener("change",async e=>{
+ const id = e.target.dataset.status;
+ if(!id) return;
+ const {error} = await db.from("orders").update({status:e.target.value}).eq("id",id);
+ if(error) return toast(error.message);
+ toast("Order status updated!");
+ await loadAll();
+});
+
+$("ordersTable").addEventListener("click",async e=>{
+ const del = e.target.closest("[data-delete-order]");
+ const invoice = e.target.closest("[data-invoice]");
+ if(del) {
+  if(!confirm("Delete this order?")) return;
+  const {error} = await db.from("orders").delete().eq("id",del.dataset.deleteOrder);
+  if(error) return toast(error.message);
+  await loadAll();
+  toast("Order deleted.");
+ }
+ if(invoice) printInvoice(invoice.dataset.invoice);
+});
+
+$("productsTable").addEventListener("click",async e=>{
+ const btn = e.target.closest("[data-delete-product]");
+ if(!btn || !confirm("Delete this product?")) return;
+ const {error} = await db.from("products").delete().eq("id",btn.dataset.deleteProduct);
+ if(error) return toast(error.message);
+ await loadAll();
+});
+
+$("customersTable").addEventListener("click",async e=>{
+ const btn = e.target.closest("[data-delete-customer]");
+ if(!btn || !confirm("Delete this customer?")) return;
+ const {error} = await db.from("customers").delete().eq("id",btn.dataset.deleteCustomer);
+ if(error) return toast(error.message);
+ await loadAll();
+});
+
+$("orderSearch").addEventListener("input",renderOrders);
+$("orderFilter").addEventListener("change",renderOrders);
+
+function printInvoice(id) {
+ const o = orders.find(x=>x.id===id);
+ if(!o) return;
+ const w = window.open("","_blank");
+ if(!w) return toast("Allow pop-ups to print invoices.");
+ w.document.write(`
+ <!DOCTYPE html><html><head><title>AG CREATION Invoice</title>
+ <style>body{font-family:Arial;padding:35px;color:#222}h1{color:#9b7920}
+ .line{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ddd}
+ </style></head><body>
+ <h1>AG CREATION</h1><h3>Order Invoice</h3>
+ <div class="line"><b>Customer</b><span>${escapeHTML(o.customer_name)}</span></div>
+ <div class="line"><b>Phone</b><span>${escapeHTML(o.customer_phone||"-")}</span></div>
+ <div class="line"><b>Address</b><span>${escapeHTML(o.customer_address||"-")}</span></div>
+ <div class="line"><b>Product</b><span>${escapeHTML(o.product_name)}</span></div>
+ <div class="line"><b>Quantity</b><span>${Number(o.quantity)}</span></div>
+ <div class="line"><b>Status</b><span>${escapeHTML(o.status)}</span></div>
+ <h2>Total: ${money(o.amount)}</h2>
+ <p>Thank you for shopping with AG CREATION!</p>
+ <script>window.onload=()=>window.print();<\/script>
+ </body></html>`);
+ w.document.close();
+}
+
+async function init() {
+ // Attach button actions first, so errors are always visible.
+ $("signupBtn").addEventListener("click",createAccount);
+ $("loginBtn").addEventListener("click",login);
+ $("logoutBtn").addEventListener("click",logout);
+
+ if(!window.supabase || !window.supabase.createClient) {
+  message("Supabase library did not load. Check your internet connection, then refresh the page.");
+  return;
+ }
+
+ try {
+  db = window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+  const {data,error} = await db.auth.getSession();
+  if(error) throw error;
+  if(data.session) await startApp(data.session);
+ } catch(error) {
+  message("CONNECTION ERROR: " + error.message);
+ }
+}
+init();
+</script>
+</body>
+</html>
